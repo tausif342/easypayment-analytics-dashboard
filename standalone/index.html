@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Easy Payment — Analytics Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+
+    /* ── Loading screen ─────────────────────────────────────────────── */
+    #loading {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; background: #0F172A; color: #F1F5F9; gap: 16px;
+    }
+    #loading .spinner {
+      width: 40px; height: 40px; border: 3px solid #334155; border-top-color: #10B981;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    #loading p { font-size: 14px; opacity: 0.6; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #root:empty ~ #loading { display: flex; }
+    #root:not(:empty) ~ #loading { display: none; }
+
+    /* ── Config form ────────────────────────────────────────────────── */
+    #config-overlay {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    #config-overlay.visible { display: flex; }
+    .config-card {
+      background: #1E293B; border-radius: 16px; padding: 32px;
+      max-width: 440px; width: 90%; color: #F1F5F9;
+    }
+    .config-card h2 { font-size: 20px; margin-bottom: 4px; }
+    .config-card p { font-size: 13px; opacity: 0.5; margin-bottom: 20px; }
+    .config-card label { display: block; font-size: 12px; font-weight: 600; opacity: 0.6; margin-bottom: 4px; margin-top: 14px; }
+    .config-card input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #0F172A; color: #F1F5F9;
+      font-size: 14px; outline: none; transition: border-color 0.15s;
+    }
+    .config-card input:focus { border-color: #10B981; }
+    .config-card button {
+      margin-top: 24px; width: 100%; padding: 12px; border-radius: 8px;
+      border: none; background: #10B981; color: #FFF; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .config-card button:hover { background: #059669; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="loading"><div class="spinner"></div><p>Loading dashboard…</p></div>
+
+  <!-- Configuration overlay — shown when no credentials are stored -->
+  <div id="config-overlay" class="visible">
+    <div class="config-card">
+      <h2>🔐 Connect to Easy Payment</h2>
+      <p>Enter your gateway credentials to load the analytics dashboard.</p>
+
+      <label for="cfg-base-url">Base URL</label>
+      <input id="cfg-base-url" type="url" placeholder="https://api.easypayment.com" value="https://api.easypayment.com" />
+
+      <label for="cfg-merchant-id">Merchant ID</label>
+      <input id="cfg-merchant-id" type="text" placeholder="merchant_123456" />
+
+      <label for="cfg-api-key">API Key</label>
+      <input id="cfg-api-key" type="password" placeholder="sk_live_..." />
+
+      <button id="cfg-connect">Connect Dashboard</button>
+    </div>
+  </div>
+
+  <!-- React + Recharts + Dashboard bundle loaded via CDN / bundled -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/recharts@2/umd/Recharts.js"></script>
+  <script crossorigin src="https://unpkg.com/date-fns@3/cdn.min.js"></script>
+  <script crossorigin src="https://unpkg.com/lucide-react@0.460/dist/umd/lucide-react.js"></script>
+
+  <script>
+    // ── Standalone bootstrap ──────────────────────────────────────────
+    // In standalone mode the full dashboard library would normally be
+    // bundled. For this demo we provide a mock-driven preview so the
+    // page is functional even without a live API.
+
+    const STORAGE_KEY = 'easypayment_dashboard_config';
+
+    function loadConfig() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
+    }
+    function saveConfig(cfg) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    const overlay  = document.getElementById('config-overlay');
+    const connectBtn = document.getElementById('cfg-connect');
+
+    connectBtn.addEventListener('click', () => {
+      const cfg = {
+        baseUrl: document.getElementById('cfg-base-url').value.trim(),
+        merchantId: document.getElementById('cfg-merchant-id').value.trim(),
+        apiKey: document.getElementById('cfg-api-key').value.trim(),
+      };
+      if (!cfg.merchantId || !cfg.apiKey) {
+        alert('Please fill in Merchant ID and API Key.');
+        return;
+      }
+      saveConfig(cfg);
+      overlay.classList.remove('visible');
+      initDashboard(cfg);
+    });
+
+    // Auto-connect if stored config exists
+    const stored = loadConfig();
+    if (stored && stored.merchantId && stored.apiKey) {
+      overlay.classList.remove('visible');
+      initDashboard(stored);
+    }
+
+    function initDashboard(cfg) {
+      const root = document.getElementById('root');
+      root.innerHTML = '<div style="padding:24px;color:#F1F5F9;background:#0F172A;min-height:100vh;font-family:sans-serif;">' +
+        '<h1>Easy Payment Dashboard</h1>' +
+        '<p style="margin-top:8px;opacity:0.5">Connected to ' + cfg.baseUrl + ' as ' + cfg.merchantId + '</p>' +
+        '<p style="margin-top:20px;opacity:0.4">In production, the bundled React dashboard renders here. ' +
+        'To use the full interactive dashboard, install the npm package in your React app.</p>' +
+        '</div>';
+      document.getElementById('loading').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

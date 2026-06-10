@@ -1,0 +1,55 @@
+{
+  "name": "@easypayment/analytics-dashboard",
+  "version": "1.0.0",
+  "description": "A production-ready React analytics dashboard for the Easy Payment gateway — charts, stats, transaction tables, and CSV export out of the box.",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "standalone"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev:standalone": "node standalone/server.js",
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "easypayment",
+    "analytics",
+    "dashboard",
+    "payment-gateway",
+    "recharts",
+    "react",
+    "bkash",
+    "nagad",
+    "rocket"
+  ],
+  "author": "Easy Payment",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/easypayment/analytics-dashboard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/easypayment/analytics-dashboard/issues"
+  },
+  "homepage": "https://github.com/easypayment/analytics-dashboard#readme",
+  "peerDependencies": {
+    "react": ">=17.0.0",
+    "react-dom": ">=17.0.0"
+  },
+  "dependencies": {
+    "date-fns": "^3.6.0",
+    "lucide-react": "^0.460.0",
+    "recharts": "^2.13.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "typescript": "^5.5.0"
+  }
+}
